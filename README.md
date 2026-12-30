@@ -2,7 +2,10 @@
 
 [![ci](https://github.com/LucasBetioli123/agenda-ubs/actions/workflows/ci.yml/badge.svg)](https://github.com/LucasBetioli123/agenda-ubs/actions/workflows/ci.yml)
 
-![Tela da recepção: grade do dia da Dra. Ana Souza e a ficha de agendamento aberta às 09:20](docs/tela.png)
+**[Abrir a demonstração](https://lucasbetioli123.github.io/agenda-ubs/)** e marcar uma consulta, sem instalar nada. No navegador, um script faz o papel da API e do
+banco, com pacientes inventados.
+
+[![Tela da recepção: grade do dia da Dra. Ana Souza e a ficha de agendamento aberta às 09:20](docs/tela.png)](https://lucasbetioli123.github.io/agenda-ubs/)
 
 Sistema de recepção para uma Unidade Básica de Saúde. Quem atende escolhe o profissional e o dia, vê os horários
 livres, encontra o paciente pelo Cartão Nacional de Saúde (CNS) e marca, cancela ou registra a chegada.
@@ -77,7 +80,7 @@ curl -X POST localhost:3000/pacientes -H 'content-type: application/json' \
 
 ```bash
 cd api && TEST_DATABASE_URL=postgres://ubs:ubs@localhost:5432/ubs npm test   # 12 testes; os de API pulam sem banco
-cd web && npm test                                                          # 7 testes de interface
+cd web && npm test                                                          # 11 testes de interface
 ```
 
 - `api/test/regras.test.ts`: validação e máscara do CNS, grade de horários, dias úteis.
