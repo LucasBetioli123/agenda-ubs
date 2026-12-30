@@ -16,7 +16,10 @@ function fetchFalso() {
   const f = vi.fn((url: string, init?: RequestInit) => {
     chamadas.push(`${init?.method ?? "GET"} ${url}`);
     if (url === "/api/profissionais") {
-      return responder(200, [{ id: 1, nome: "Dra. Ana Souza", especialidade: "Clínica geral" }]);
+      return responder(200, [
+        { id: 1, nome: "Dra. Ana Souza", especialidade: "Clínica geral" },
+        { id: 2, nome: "Dr. Paulo Lima", especialidade: "Pediatria" },
+      ]);
     }
     if (url.startsWith("/api/agenda?")) {
       const horarios = ["07:00", "07:20", "07:40"].map((h) => {
@@ -26,7 +29,8 @@ function fetchFalso() {
           ? { inicio, livre: false, agendamentoId: a.id, status: a.status, paciente: a.paciente, cns: "*** **** **** 0003" }
           : { inicio, livre: true };
       });
-      return responder(200, { profissional: { id: 1 }, data: DIA, horarios });
+      const id = Number(new URL(url, "http://x").searchParams.get("profissionalId"));
+      return responder(200, { profissional: { id }, data: DIA, horarios });
     }
     if (url.startsWith("/api/pacientes?cns=")) {
       return url.endsWith("198765432100003")
@@ -39,6 +43,10 @@ function fetchFalso() {
       agendados.set(inicio, { id: 99, paciente: "Maria da Silva", status: "agendado" });
       return responder(201, { id: 99 });
     }
+    if (url === "/api/agendamentos/99/cancelar") {
+      agendados.clear();
+      return responder(200, { id: 99, status: "cancelado" });
+    }
     return responder(404, { erro: "rota desconhecida" });
   });
   return { f: f as unknown as typeof fetch, chamadas, agendados };
@@ -48,7 +56,7 @@ describe("Agenda", () => {
   it("lista os horários do dia com o resumo de vagas", async () => {
     const { f } = fetchFalso();
     render(<App api={criarApi("/api", f)} dataInicial={DIA} />);
-    expect(await screen.findByText("3 horário(s) livre(s) de 3")).toBeInTheDocument();
+    expect(await screen.findByText("3 horários livres de 3")).toBeInTheDocument();
     expect(screen.getAllByRole("row")).toHaveLength(4);
   });
 
@@ -64,8 +72,8 @@ describe("Agenda", () => {
     await user.click(await within(form).findByRole("button", { name: "Confirmar agendamento" }));
 
     expect(await screen.findByRole("status")).toHaveTextContent("Consulta marcada para Maria da Silva");
-    expect(await screen.findByText("2 horário(s) livre(s) de 3")).toBeInTheDocument();
-    expect(screen.getByText(/Maria da Silva · CNS \*\*\* \*\*\*\* \*\*\*\* 0003/)).toBeInTheDocument();
+    expect(await screen.findByText("2 horários livres de 3")).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /07:20.*Maria da Silva.*\*\*\* 0003.*Agendado/ })).toBeInTheDocument();
     expect(chamadas).toContain("POST /api/agendamentos");
   });
 
@@ -92,5 +100,37 @@ describe("Agenda", () => {
     await user.click(await screen.findByRole("button", { name: "Confirmar agendamento" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("horário já ocupado");
     expect(await screen.findByText(/Outra pessoa/)).toBeInTheDocument();
+  });
+
+  it("cancela informando o motivo e o horário volta a ficar livre", async () => {
+    const user = userEvent.setup();
+    const { f, agendados, chamadas } = fetchFalso();
+    agendados.set(`${DIA}T07:00`, { id: 99, paciente: "Maria da Silva", status: "agendado" });
+    render(<App api={criarApi("/api", f)} dataInicial={DIA} />);
+
+    await user.click(await screen.findByRole("button", { name: "Cancelar 07:00" }));
+    await user.click(screen.getByRole("button", { name: "Cancelar consulta" }));
+    expect(chamadas).not.toContain("POST /api/agendamentos/99/cancelar"); // sem motivo não envia
+    await user.type(screen.getByLabelText("Motivo do cancelamento"), "paciente pediu");
+    await user.click(screen.getByRole("button", { name: "Cancelar consulta" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Consulta de Maria da Silva cancelada");
+    expect(await screen.findByText("3 horários livres de 3")).toBeInTheDocument();
+  });
+
+  it("trocar de profissional fecha o agendamento em andamento", async () => {
+    const user = userEvent.setup();
+    const { f } = fetchFalso();
+    render(<App api={criarApi("/api", f)} dataInicial={DIA} />);
+
+    await user.click(await screen.findByRole("button", { name: "Agendar 07:20" }));
+    await user.click(screen.getByRole("radio", { name: /Paulo Lima/ }));
+    expect(screen.queryByRole("region", { name: "agendar consulta" })).not.toBeInTheDocument();
+  });
+
+  it("avisa quando o servidor está fora do ar", async () => {
+    const f = vi.fn(() => Promise.reject(new TypeError("fetch failed"))) as unknown as typeof fetch;
+    render(<App api={criarApi("/api", f)} dataInicial={DIA} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Sem conexão com o servidor");
   });
 });

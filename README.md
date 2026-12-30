@@ -10,10 +10,15 @@ Vitest + Testing Library, Docker Compose, GitHub Actions.
 web/   React + TS   ── /api ──▶   api/   Node + TS (Fastify)   ──▶   PostgreSQL
 ```
 
+![Tela da recepção: grade do dia da Dra. Ana Souza e a ficha de agendamento aberta às 09:20](docs/tela.png)
+
+Os pacientes da imagem são fictícios.
+
 ## O que a recepção faz
 
 - Escolhe profissional e dia e vê a grade de horários, gerada a partir do expediente de cada um (ex.: clínica geral
   das 7h às 12h, de 20 em 20 minutos). Sábado e domingo não têm atendimento.
+- Vê de relance a ocupação do dia: uma régua com um traço por horário (livre, agendado, chegou).
 - Agenda pelo CNS do paciente. O número é validado pelo algoritmo do Ministério da Saúde (definitivo começando
   com 1/2 e provisório começando com 7/8/9).
 - Cancela informando o motivo, o que libera o horário, e registra a chegada do paciente.
@@ -28,6 +33,8 @@ web/   React + TS   ── /api ──▶   api/   Node + TS (Fastify)   ──�
   lista pacientes sem filtro: a busca exige o CNS inteiro.
 - **Horário local.** `inicio` é `TIMESTAMP` sem fuso e trafega como `YYYY-MM-DDTHH:MM`; a agenda é da unidade, não do
   navegador de quem abre.
+- **Tela para o balcão.** Fonte Atkinson Hyperlegible, feita para baixa visão, porque 0/O e 1/l não podem se confundir
+  num CNS de 15 dígitos. Funciona pelo teclado e no celular, onde a ficha abre na parte de baixo da tela.
 - **Validação na borda** com zod; erros de negócio viram 400 (dados), 404, 409 (conflito) e 422 (horário fora da grade
   ou fim de semana).
 
@@ -63,17 +70,19 @@ curl -X POST localhost:3000/pacientes -H 'content-type: application/json' \
 
 ```bash
 cd api && TEST_DATABASE_URL=postgres://ubs:ubs@localhost:5432/ubs npm test   # 12 testes; os de API pulam sem banco
-cd web && npm test                                                          # 4 testes de interface
+cd web && npm test                                                          # 7 testes de interface
 ```
 
 - `api/test/regras.test.ts`: validação e máscara do CNS, grade de horários, dias úteis.
 - `api/test/api.test.ts`: API com Postgres real: cadastro, CNS inválido/repetido, agenda do dia, horário fora da
   grade, concorrência, cancelamento e check-in.
 - `web/src/App.test.tsx`: a tela contra uma API falsa: lista horários, agenda pelo CNS, mostra erro de paciente
-  inexistente e o conflito quando outra pessoa pegou o horário antes.
+  inexistente e o conflito quando outra pessoa pegou o horário antes, cancela com motivo, fecha a ficha ao trocar de
+  profissional e avisa quando o servidor não responde.
 
 ## Próximos passos
 
+- Impedir marcação em horário que já passou.
 - Autenticação da recepção e trilha de auditoria de quem marcou ou cancelou.
 - Marcar `faltou` automaticamente no fim do dia e um relatório de absenteísmo por profissional.
 - Integração com o CADSUS para buscar o paciente pelo CNS em vez de cadastrar à mão.
