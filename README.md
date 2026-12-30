@@ -1,7 +1,18 @@
-# Agenda UBS
+# Agenda UBS: marcação de consultas sem dois pacientes no mesmo horário
 
-Agendamento de consultas para uma Unidade Básica de Saúde: a recepção escolhe o profissional e o dia, vê os
-horários livres, encontra o paciente pelo Cartão Nacional de Saúde (CNS) e marca, cancela ou registra a chegada.
+[![ci](https://github.com/LucasBetioli123/agenda-ubs/actions/workflows/ci.yml/badge.svg)](https://github.com/LucasBetioli123/agenda-ubs/actions/workflows/ci.yml)
+
+![Tela da recepção: grade do dia da Dra. Ana Souza e a ficha de agendamento aberta às 09:20](docs/tela.png)
+
+Sistema de recepção para uma Unidade Básica de Saúde. Quem atende escolhe o profissional e o dia, vê os horários
+livres, encontra o paciente pelo Cartão Nacional de Saúde (CNS) e marca, cancela ou registra a chegada.
+
+- **Dez pessoas marcando o mesmo horário ao mesmo tempo: uma consegue, nove recebem aviso.** Há um teste para isso,
+  com PostgreSQL de verdade.
+- **A API nunca devolve o número do cartão inteiro**, só os quatro últimos dígitos. Dado de saúde é dado sensível.
+- **Feito para o balcão:** funciona só com o teclado, no celular, e com uma fonte pensada para baixa visão.
+
+Os pacientes da imagem são fictícios.
 
 **Stack:** React 19 + TypeScript (Vite) no front, Node.js + TypeScript (Fastify, zod) na API, PostgreSQL 16,
 Vitest + Testing Library, Docker Compose, GitHub Actions.
@@ -9,10 +20,6 @@ Vitest + Testing Library, Docker Compose, GitHub Actions.
 ```
 web/   React + TS   ── /api ──▶   api/   Node + TS (Fastify)   ──▶   PostgreSQL
 ```
-
-![Tela da recepção: grade do dia da Dra. Ana Souza e a ficha de agendamento aberta às 09:20](docs/tela.png)
-
-Os pacientes da imagem são fictícios.
 
 ## O que a recepção faz
 
